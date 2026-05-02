@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fsina Farm Management</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fce4ec; color: #1a1a1a; font-size: 15px; }
+:root {
+  --hot: #e91e8c; --hot-dark: #c2185b; --hot-light: #fce4ec;
+  --pink-pale: #fff0f6; --pink-border: #f8bbd0;
+  --red: #A32D2D; --red-light: #FCEBEB;
+  --green: #2e7d32; --green-light: #e8f5e9;
+  --amber: #BA7517; --amber-light: #FAEEDA;
+  --blue: #185FA5; --blue-light: #E6F1FB;
+  --border: #f8bbd0; --text: #1a1a1a; --text2: #888;
+}
+
+/* ── LOGIN ── */
+#login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; background:#fce4ec; padding:20px; }
+.login-box { background:#fff; border-radius:20px; border:1px solid var(--pink-border); padding:32px 28px; width:100%; max-width:360px; text-align:center; box-shadow:0 4px 24px #f0629222; }
+.login-logo { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--hot); margin-bottom:4px; }
+.login-sub { font-size:12px; color:var(--text2); margin-bottom:24px; }
+.login-tabs { display:flex; gap:8px; margin-bottom:20px; }
+.login-tab { flex:1; padding:9px; border-radius:10px; font-size:13px; font-weight:600; border:2px solid var(--pink-border); background:#fff; color:#bbb; cursor:pointer; transition:all .2s; }
+.login-tab.active { background:var(--hot); color:#fff; border-color:var(--hot); }
+.login-field { text-align:left; margin-bottom:14px; }
+.login-field label { font-size:12px; color:var(--text2); display:block; margin-bottom:4px; }
+.login-field input { width:100%; font-size:14px; padding:10px 12px; border:1px solid var(--pink-border); border-radius:10px; background:#fff; color:var(--text); outline:none; }
+.login-field input:focus { border-color:var(--hot); }
+.btn-login { width:100%; padding:12px; background:var(--hot); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px; margin-top:6px; }
+.btn-login:active { background:var(--hot-dark); }
+.login-err { color:var(--red); font-size:12px; margin-top:10px; display:none; }
+
+/* ── APP SHELL ── */
+#app-shell { display:none; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#fff; border-bottom:1px solid var(--pink-border); position:sticky; top:0; z-index:100; }
+.logo { font-size:18px; font-weight:700; letter-spacing:2px; color:var(--hot); }
+.logo span { color:#aaa; font-size:11px; font-weight:400; letter-spacing:0; display:block; }
+.topbar-right { display:flex; align-items:center; gap:8px; }
+.role-badge { font-size:11px; padding:3px 10px; border-radius:20px; font-weight:600; }
+.role-owner { background:var(--hot-light); color:var(--hot); }
+.role-staff { background:#fce4ec; color:#c2185b; }
+.btn-logout { font-size:11px; padding:4px 10px; border-radius:20px; border:1px solid var(--pink-border); background:#fff; color:var(--text2); cursor:pointer; }
+.nav { display:flex; gap:6px; padding:10px 16px; background:#fff; border-bottom:1px solid var(--pink-border); overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch; }
+.nav::-webkit-scrollbar { display:none; }
+.nav button { font-size:12px; padding:6px 14px; border-radius:20px; border:1px solid var(--pink-border); background:#fff; color:#888; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+.nav button.active { background:var(--hot); color:#fff; border-color:var(--hot); }
+
+/* ── LAYOUT ── */
+.content { padding:16px; max-width:700px; margin:0 auto; }
+.page { display:none; }
+.page.active { display:block; }
+.page-title { font-size:16px; font-weight:700; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--pink-border); color:var(--hot); }
+.card { background:#fff; border:1px solid var(--pink-border); border-radius:14px; padding:14px; margin-bottom:10px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+@media(max-width:420px){ .grid2{grid-template-columns:1fr;} .grid3{grid-template-columns:1fr 1fr;} }
+.stat-card { background:var(--hot-light); border-radius:12px; padding:12px; text-align:center; }
+.stat-label { font-size:10px; color:var(--hot-dark); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; }
+.stat-val { font-size:20px; font-weight:700; color:var(--text); }
+label { font-size:12px; color:var(--text2); display:block; margin-bottom:3px; margin-top:10px; }
+input, select, textarea { width:100%; font-size:14px; padding:9px 11px; border:1px solid var(--pink-border); border-radius:8px; background:#fff; color:var(--text); outline:none; }
+input:focus, select:focus, textarea:focus { border-color:var(--hot); }
+textarea { resize:vertical; min-height:60px; }
+.btn { display:inline-block; padding:9px 18px; font-size:13px; border-radius:8px; border:1px solid var(--pink-border); background:#fff; color:var(--text); cursor:pointer; margin-top:12px; }
+.btn-pink { background:var(--hot); color:#fff; border-color:var(--hot); font-weight:700; }
+.btn-sm { padding:4px 10px; font-size:11px; margin-top:0; }
+.btn-del { background:var(--red-light); color:var(--red); border-color:#f5c1c1; }
+.btn-paid { background:var(--green-light); color:var(--green); border-color:#c8e6c9; }
+.tag { font-size:10px; padding:3px 9px; border-radius:20px; font-weight:700; }
+.tag-pink { background:var(--hot-light); color:var(--hot); }
+.tag-green { background:var(--green-light); color:var(--green); }
+.tag-amber { background:var(--amber-light); color:var(--amber); }
+.tag-red { background:var(--red-light); color:var(--red); }
+.tag-blue { background:var(--blue-light); color:var(--blue); }
+.signed-box { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text2); margin-top:8px; }
+.sig-dot { width:8px; height:8px; border-radius:50%; background:var(--hot); flex-shrink:0; }
+.sig-dot.unsigned { background:#ccc; }
+.section-head { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--hot); margin:16px 0 8px; }
+.empty { font-size:13px; color:var(--text2); padding:24px 0; text-align:center; }
+.row-flex { display:flex; align-items:center; justify-content:space-between; }
+.owner-banner { font-size:11px; color:var(--hot-dark); font-weight:600; margin-bottom:10px; padding:8px 12px; background:var(--hot-light); border-radius:8px; border-left:3px solid var(--hot); }
+.inv-num { font-size:11px; font-weight:700; color:var(--hot); background:var(--hot-light); padding:2px 8px; border-radius:20px; }
+.client-num { font-size:10px; font-weight:700; color:#fff; background:var(--hot); padding:2px 8px; border-radius:20px; }
+.notice { font-size:11px; color:var(--green); margin-top:6px; display:none; }
+.divider { border:none; border-top:1px solid var(--pink-border); margin:12px 0; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">FSINA</div>
+    <div class="login-sub">Poultry Farm Management System</div>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="setLoginRole('owner',this)">Owner</button>
+      <button class="login-tab" onclick="setLoginRole('staff',this)">Staff</button>
+    </div>
+    <div class="login-field"><label>Username</label><input id="login-user" placeholder="Enter username"></div>
+    <div class="login-field"><label>Password</label><input id="login-pass" type="password" placeholder="Enter password"></div>
+    <button class="btn-login" onclick="doLogin()">LOGIN</button>
+    <div class="login-err" id="login-err">Incorrect username or password.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-shell">
+  <div class="topbar">
+    <div class="logo">FSINA <span>Poultry Farm</span></div>
+    <div class="topbar-right">
+      <div class="role-badge" id="role-badge">Owner</div>
+      <button class="btn-logout" onclick="doLogout()">Log out</button>
+    </div>
+  </div>
+  <div class="nav" id="main-nav"></div>
+  <div class="content">
+
+    <!-- DASHBOARD OWNER -->
+    <div class="page" id="page-dashboard-owner">
+      <div class="page-title">Farm Overview</div>
+      <div class="grid3">
+        <div class="stat-card"><div class="stat-label">Live Chickens</div><div class="stat-val" id="do-chickens">—</div></div>
+        <div class="stat-card"><div class="stat-label">Deaths</div><div class="stat-val" id="do-deaths">—</div></div>
+        <div class="stat-card"><div class="stat-label">Clients</div><div class="stat-val" id="do-clients">—</div></div>
+      </div>
+      <div class="grid3">
+        <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-val" id="do-rev">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total Expenses</div><div class="stat-val" id="do-exp">—</div></div>
+        <div class="stat-card"><div class="stat-label">Net Profit</div><div class="stat-val" id="do-profit">—</div></div>
+      </div>
+      <div class="grid2">
+        <div class="stat-card"><div class="stat-label">Expenses (ZAR)</div><div class="stat-val" id="do-expenses">—</div></div>
+        <div class="stat-card"><div class="stat-label">Unpaid Credit</div><div class="stat-val" id="do-credit">—</div></div>
+      </div>
+      <div class="section-head">Recent Activity</div>
+      <div class="card" id="do-recent"><div class="empty">No activity yet</div></div>
+    </div>
+
+    <!-- DASHBOARD STAFF -->
+    <div class="page" id="page-dashboard-staff">
+      <div class="page-title">Farm Overview</div>
+      <div class="grid3">
+        <div class="stat-card"><div class="stat-label">Live Chickens</div><div class="stat-val" id="ds-chickens">—</div></div>
+        <div class="stat-card"><div class="stat-label">Deaths</div><div class="stat-val" id="ds-deaths">—</div></div>
+        <div class="stat-card"><div class="stat-label">Clients</div><div class="stat-val" id="ds-clients">—</div></div>
+      </div>
+      <div class="section-head">Recent Activity</div>
+      <div class="card" id="ds-recent"><div class="empty">No activity yet</div></div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="page" id="page-clients">
+      <div class="page-title">Client Directory</div>
+      <div class="card">
+        <div class="section-head">Add New Client</div>
+        <div class="grid2">
+          <div><label>Full name *</label><input id="cl-name" placeholder="e.g. Thabo Nkosi"></div>
+          <div><label>Phone number</label><input id="cl-phone" placeholder="+27..."></div>
+        </div>
+        <div class="grid2">
+          <div><label>Location / Area</label><input id="cl-location" placeholder="e.g. Johannesburg"></div>
+          <div><label>Client type</label>
+            <select id="cl-type"><option>Retail buyer</option><option>Wholesale buyer</option><option>Regular</option><option>Other</option></select>
+          </div>
+        </div>
+        <label>Notes</label><textarea id="cl-notes" placeholder="Any notes..."></textarea>
+        <button class="btn btn-pink" onclick="addClient()">Add client</button>
+      </div>
+      <div class="section-head">All Clients (<span id="cl-count">0</span>)</div>
+      <div id="client-list"><div class="empty">No clients added yet</div></div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="page" id="page-expenses">
+      <div class="page-title">Monthly Expenses</div>
+      <div class="card">
+        <div class="section-head">Log Expense</div>
+        <div class="grid2">
+          <div><label>Category *</label>
+            <select id="ex-cat"><option>Medications</option><option>Feed</option><option>Chickens (stock)</option><option>Vaccines</option><option>Labour</option><option>Equipment</option><option>Other</option></select>
+          </div>
+          <div><label>Amount (ZAR) *</label><input id="ex-amount" type="number" placeholder="0.00"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date</label><input id="ex-date" type="date"></div>
+          <div><label>Quantity / units used</label><input id="ex-qty" placeholder="e.g. 50kg, 10 units"></div>
+        </div>
+        <label>Description</label><input id="ex-desc" placeholder="Brief description">
+        <label>Signed off by *</label><input id="ex-signed" placeholder="Name of authorising person">
+        <button class="btn btn-pink" onclick="addExpense()">Log expense</button>
+      </div>
+      <div class="section-head">All Expenses</div>
+      <div id="expense-list"><div class="empty">No expenses logged yet</div></div>
+    </div>
+
+    <!-- CREDIT -->
+    <div class="page" id="page-credit">
+      <div class="page-title">Credit Tracker</div>
+      <div class="card">
+        <div class="section-head">Add Credit Entry</div>
+        <div class="grid2">
+          <div><label>Person name *</label><input id="cr-name" placeholder="Name"></div>
+          <div><label>Amount (ZAR) *</label><input id="cr-amount" type="number" placeholder="0.00"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date taken on credit</label><input id="cr-taken" type="date"></div>
+          <div><label>Payment due date</label><input id="cr-due" type="date"></div>
+        </div>
+        <label>What was taken</label><input id="cr-desc" placeholder="e.g. 10 chickens, feed bag">
+        <label>Signed by *</label><input id="cr-signed" placeholder="Staff member name">
+        <button class="btn btn-pink" onclick="addCredit()">Add credit entry</button>
+      </div>
+      <div class="section-head">Credit Records</div>
+      <div id="credit-list"><div class="empty">No credit entries yet</div></div>
+    </div>
+
+    <!-- DEPOSITS -->
+    <div class="page" id="page-deposits">
+      <div class="page-title">Cash Deposits</div>
+      <div class="card">
+        <div class="section-head">Log Deposit</div>
+        <div class="grid2">
+          <div><label>Client name *</label><input id="dep-client" placeholder="Who deposited"></div>
+          <div><label>Amount deposited (ZAR) *</label><input id="dep-amount" type="number" placeholder="0.00"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date deposited</label><input id="dep-date" type="date"></div>
+          <div><label>Number of chickens sold</label><input id="dep-count" type="number" placeholder="0"></div>
+        </div>
+        <label>Description / reference</label><input id="dep-desc" placeholder="e.g. deposit for 50 broilers">
+        <label>Signed by *</label><input id="dep-signed" placeholder="Staff member who received deposit">
+        <button class="btn btn-pink" onclick="addDeposit()">Record deposit</button>
+      </div>
+      <div class="section-head">Deposit Records</div>
+      <div id="deposit-list"><div class="empty">No deposits recorded yet</div></div>
+    </div>
+
+    <!-- DEATHS -->
+    <div class="page" id="page-deaths">
+      <div class="page-title">Death Certificates</div>
+      <div class="card">
+        <div class="section-head">Log Death</div>
+        <div class="grid2">
+          <div><label>Chicken ID / Number *</label><input id="dc-id" placeholder="e.g. CH-045"></div>
+          <div><label>Batch</label><input id="dc-batch" placeholder="e.g. Batch A"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date of death</label><input id="dc-date" type="date"></div>
+          <div><label>Cause of death</label>
+            <select id="dc-cause"><option>Disease</option><option>Injury</option><option>Unknown</option><option>Predator</option><option>Natural causes</option><option>Other</option></select>
+          </div>
+        </div>
+        <label>Notes / observations</label><textarea id="dc-notes" placeholder="Describe symptoms or circumstances..."></textarea>
+        <label>Signed by *</label><input id="dc-signed" placeholder="Staff member name">
+        <button class="btn btn-pink" onclick="addDeath()">Submit certificate</button>
+      </div>
+      <div class="section-head">Death Records (<span id="dc-count">0</span>)</div>
+      <div id="death-list"><div class="empty">No deaths recorded</div></div>
+    </div>
+
+    <!-- VACCINATIONS -->
+    <div class="page" id="page-vaccinations">
+      <div class="page-title">Vaccination Records</div>
+      <div class="card">
+        <div class="section-head">Log Vaccination</div>
+        <div class="grid2">
+          <div><label>Batch name *</label><input id="vx-batch" placeholder="e.g. Batch A"></div>
+          <div><label>Number of chickens</label><input id="vx-count" type="number" placeholder="0"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date</label><input id="vx-date" type="date"></div>
+          <div><label>Time</label><input id="vx-time" type="time"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Vaccine name</label><input id="vx-name" placeholder="e.g. Newcastle ND4"></div>
+          <div><label>Administered by</label><input id="vx-by" placeholder="Vet / staff name"></div>
+        </div>
+        <label>Notes</label><textarea id="vx-notes" placeholder="Batch observations..."></textarea>
+        <label>Signed off by *</label><input id="vx-signed" placeholder="Authorising person">
+        <button class="btn btn-pink" onclick="addVaccination()">Log vaccination</button>
+      </div>
+      <div class="section-head">Vaccination History</div>
+      <div id="vacc-list"><div class="empty">No vaccinations logged yet</div></div>
+    </div>
+
+    <!-- SALES -->
+    <div class="page" id="page-sales">
+      <div class="page-title">Sales Records</div>
+      <div class="card">
+        <div class="section-head">Log Sale</div>
+        <div class="grid2">
+          <div><label>Client / buyer name *</label><input id="sl-client" placeholder="Buyer name"></div>
+          <div><label>Number of chickens *</label><input id="sl-count" type="number" placeholder="0"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Price per chicken (ZAR) *</label><input id="sl-price" type="number" placeholder="0.00"></div>
+          <div><label>Date</label><input id="sl-date" type="date"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Batch</label><input id="sl-batch" placeholder="e.g. Batch A"></div>
+          <div><label>Signed by</label><input id="sl-signed" placeholder="Staff member"></div>
+        </div>
+        <button class="btn btn-pink" onclick="addSale()">Record sale</button>
+      </div>
+      <div class="section-head">Sales Summary</div>
+      <div class="grid2" style="margin-bottom:14px;" id="sales-summary-owner">
+        <div class="stat-card"><div class="stat-label">Total chickens sold</div><div class="stat-val" id="s-total-count">0</div></div>
+        <div class="stat-card"><div class="stat-label">Total revenue (ZAR)</div><div class="stat-val" id="s-total-rev">R0</div></div>
+      </div>
+      <div class="stat-card" id="sales-summary-staff" style="display:none;margin-bottom:14px;">
+        <div class="stat-label">Total chickens sold</div><div class="stat-val" id="s-total-count2">0</div>
+      </div>
+      <div id="sales-list"><div class="empty">No sales recorded yet</div></div>
+    </div>
+
+    <!-- OWNER ONLY -->
+    <div class="page" id="page-owner">
+      <div class="page-title">&#128274; Owner Settings</div>
+      <div class="owner-banner">This section is for your eyes only</div>
+      <div class="section-head">Change passwords</div>
+      <div class="card">
+        <div class="grid2">
+          <div><label>New owner password</label><input id="pw-owner" type="password" placeholder="Leave blank to keep current"></div>
+          <div><label>New staff password</label><input id="pw-staff" type="password" placeholder="Leave blank to keep current"></div>
+        </div>
+        <button class="btn btn-pink" onclick="savePW()">Update passwords</button>
+        <div class="notice" id="pw-notice">Passwords updated!</div>
+      </div>
+      <div class="section-head">Flock size</div>
+      <div class="card">
+        <label>Current total flock</label>
+        <input id="flock-size" type="number" value="200">
+        <button class="btn btn-pink" onclick="saveFlock()">Update flock size</button>
+      </div>
+      <div class="section-head">Private notes</div>
+      <div class="card">
+        <textarea id="owner-notes" placeholder="Private notes, instructions, observations..." style="min-height:90px;"></textarea>
+        <button class="btn btn-pink" onclick="saveNotes()">Save notes</button>
+        <div class="notice" id="notes-notice">Saved!</div>
+      </div>
+      <div class="section-head">Delete all data (danger zone)</div>
+      <div class="card">
+        <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">This will wipe all farm data permanently. Cannot be undone.</p>
+        <button class="btn btn-del" onclick="nukeAll()">Delete all data</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var SKEY = 'fsina_v2';
+var currentRole = null;
+
+var defaults = {
+  clients:[], expenses:[], credits:[], deaths:[],
+  vaccinations:[], sales:[], deposits:[],
+  ownerNotes:'', chickens:200,
+  ownerPW:'fsina2024', staffPW:'farm1234',
+  clientSeq:0, invoiceSeq:0
+};
+
+var S = {};
+function loadState(){ try{ var d=localStorage.getItem(SKEY); S=d?JSON.parse(d):JSON.parse(JSON.stringify(defaults)); }catch(e){ S=JSON.parse(JSON.stringify(defaults)); } }
+function saveState(){ try{ localStorage.setItem(SKEY,JSON.stringify(S)); }catch(e){} }
+function fmt(n){ return 'R'+Number(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function nextClientNum(){ S.clientSeq=(S.clientSeq||0)+1; return 'FS'+String(S.clientSeq).padStart(2,'0'); }
+function nextInvoice(){ S.invoiceSeq=(S.invoiceSeq||0)+1; return 'INV-'+String(S.invoiceSeq).padStart(4,'0'); }
+
+// ── LOGIN ──
+var loginRole='owner';
+function setLoginRole(r,btn){
+  loginRole=r;
+  document.querySelectorAll('.login-tab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+}
+function doLogin(){
+  var u=document.getElementById('login-user').value.trim();
+  var p=document.getElementById('login-pass').value;
+  var err=document.getElementById('login-err');
+  loadState();
+  var ok=false;
+  if(loginRole==='owner' && u==='owner' && p===S.ownerPW) ok=true;
+  if(loginRole==='staff' && u==='staff' && p===S.staffPW) ok=true;
+  if(!ok){ err.style.display='block'; return; }
+  err.style.display='none';
+  currentRole=loginRole;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-shell').style.display='block';
+  var badge=document.getElementById('role-badge');
+  badge.textContent=currentRole==='owner'?'Owner':'Staff';
+  badge.className='role-badge '+(currentRole==='owner'?'role-owner':'role-staff');
+  buildNav();
+  showFirstPage();
+  document.getElementById('login-pass').value='';
+}
+function doLogout(){
+  currentRole=null;
+  document.getElementById('app-shell').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+}
+
+// ── NAV ──
+var ownerPages=[
+  {id:'dashboard-owner',label:'Dashboard'},
+  {id:'clients',label:'Clients'},
+  {id:'expenses',label:'Expenses'},
+  {id:'credit',label:'Credit'},
+  {id:'deposits',label:'Deposits'},
+  {id:'deaths',label:'Death Certs'},
+  {id:'vaccinations',label:'Vaccinations'},
+  {id:'sales',label:'Sales'},
+  {id:'owner',label:'&#128274; Owner'}
+];
+var staffPages=[
+  {id:'dashboard-staff',label:'Dashboard'},
+  {id:'clients',label:'Clients'},
+  {id:'expenses',label:'Expenses'},
+  {id:'credit',label:'Credit'},
+  {id:'deposits',label:'Deposits'},
+  {id:'deaths',label:'Death Certs'},
+  {id:'vaccinations',label:'Vaccinations'},
+  {id:'sales',label:'Sales'}
+];
+function buildNav(){
+  var pages=currentRole==='owner'?ownerPages:staffPages;
+  var nav=document.getElementById('main-nav');
+  nav.innerHTML=pages.map(function(p){
+    return '<button onclick="showPage(\''+p.id+'\',this)">'+p.label+'</button>';
+  }).join('');
+  // sales summary visibility
+  document.getElementById('sales-summary-owner').style.display=currentRole==='owner'?'grid':'none';
+  document.getElementById('sales-summary-staff').style.display=currentRole==='staff'?'block':'none';
+}
+function showFirstPage(){
+  var id=currentRole==='owner'?'dashboard-owner':'dashboard-staff';
+  var btn=document.querySelector('#main-nav button');
+  showPage(id,btn);
+}
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('#main-nav button').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='dashboard-owner') renderDashOwner();
+  if(id==='dashboard-staff') renderDashStaff();
+  if(id==='owner'){ document.getElementById('flock-size').value=S.chickens; document.getElementById('owner-notes').value=S.ownerNotes||''; }
+  renderAll();
+}
+
+// ── DASHBOARDS ──
+function renderDashOwner(){
+  var alive=Math.max(0,S.chickens-S.deaths.length);
+  document.getElementById('do-chickens').textContent=alive;
+  document.getElementById('do-deaths').textContent=S.deaths.length;
+  document.getElementById('do-clients').textContent=S.clients.length;
+  var rev=S.sales.reduce(function(a,s){return a+s.count*parseFloat(s.priceEach||0);},0);
+  var exp=S.expenses.reduce(function(a,e){return a+parseFloat(e.amount||0);},0);
+  document.getElementById('do-rev').textContent=fmt(rev);
+  document.getElementById('do-exp').textContent=fmt(exp);
+  var profit=rev-exp;
+  var pel=document.getElementById('do-profit');
+  pel.textContent=fmt(profit);
+  pel.style.color=profit>=0?'var(--green)':'var(--red)';
+  document.getElementById('do-expenses').textContent=fmt(exp);
+  var unpaid=S.credits.filter(function(c){return !c.paid;}).reduce(function(a,c){return a+parseFloat(c.amount||0);},0);
+  document.getElementById('do-credit').textContent=fmt(unpaid);
+  renderRecentActivity('do-recent');
+}
+function renderDashStaff(){
+  var alive=Math.max(0,S.chickens-S.deaths.length);
+  document.getElementById('ds-chickens').textContent=alive;
+  document.getElementById('ds-deaths').textContent=S.deaths.length;
+  document.getElementById('ds-clients').textContent=S.clients.length;
+  renderRecentActivity('ds-recent');
+}
+function renderRecentActivity(elId){
+  var el=document.getElementById(elId);
+  var all=[];
+  S.expenses.slice(-2).forEach(function(e){all.push({type:'expense',data:e});});
+  S.deaths.slice(-2).forEach(function(d){all.push({type:'death',data:d});});
+  S.sales.slice(-2).forEach(function(s){all.push({type:'sale',data:s});});
+  S.deposits.slice(-2).forEach(function(d){all.push({type:'deposit',data:d});});
+  if(all.length===0){el.innerHTML='<div class="empty">No activity yet</div>';return;}
+  el.innerHTML=all.map(function(item){
+    var d=item.data;
+    if(item.type==='expense') return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fce4ec;font-size:13px;"><span class="tag tag-amber">Expense</span><span>'+d.category+'</span>'+(currentRole==='owner'?'<span style="margin-left:auto;font-weight:700;">'+fmt(d.amount)+'</span>':'')+'</div>';
+    if(item.type==='death') return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fce4ec;font-size:13px;"><span class="tag tag-red">Death</span><span>'+d.chickenId+' — '+d.cause+'</span><span style="margin-left:auto;color:#aaa;">'+( d.date||'')+'</span></div>';
+    if(item.type==='sale') return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fce4ec;font-size:13px;"><span class="tag tag-pink">Sale</span><span>'+d.client+' ×'+d.count+'</span>'+(currentRole==='owner'?'<span style="margin-left:auto;font-weight:700;">'+fmt(d.count*d.priceEach)+'</span>':'')+'</div>';
+    if(item.type==='deposit') return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #fce4ec;font-size:13px;"><span class="tag tag-green">Deposit</span><span>'+d.client+'</span>'+(currentRole==='owner'?'<span style="margin-left:auto;font-weight:700;">'+fmt(d.amount)+'</span>':'')+'</div>';
+  }).join('');
+}
+
+// ── CLIENTS ──
+function addClient(){
+  var name=document.getElementById('cl-name').value.trim();
+  if(!name){alert('Please enter a client name.');return;}
+  var num=nextClientNum();
+  S.clients.push({
+    num:num, name:name,
+    phone:document.getElementById('cl-phone').value,
+    location:document.getElementById('cl-location').value,
+    type:document.getElementById('cl-type').value,
+    notes:document.getElementById('cl-notes').value,
+    added:new Date().toLocaleDateString('en-ZA')
+  });
+  document.getElementById('cl-name').value='';
+  document.getElementById('cl-phone').value='';
+  document.getElementById('cl-location').value='';
+  document.getElementById('cl-notes').value='';
+  saveState(); renderClients();
+}
+function deleteClient(i){
+  if(!confirm('Delete this client?')) return;
+  S.clients.splice(i,1); saveState(); renderClients();
+}
+function renderClients(){
+  var el=document.getElementById('client-list');
+  document.getElementById('cl-count').textContent=S.clients.length;
+  if(S.clients.length===0){el.innerHTML='<div class="empty">No clients added yet</div>';return;}
+  el.innerHTML=S.clients.map(function(c,i){
+    var canDel=currentRole==='owner';
+    return '<div class="card" style="margin-bottom:8px;">'+
+      '<div class="row-flex"><div style="display:flex;align-items:center;gap:8px;"><span class="client-num">'+c.num+'</span><strong style="font-size:14px;">'+c.name+'</strong></div>'+
+      '<div style="display:flex;gap:6px;align-items:center;"><span class="tag tag-pink">'+c.type+'</span>'+(canDel?'<button class="btn btn-sm btn-del" onclick="deleteClient('+i+')">Delete</button>':'')+'</div></div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:4px;">'+(c.phone||'—')+' &nbsp;·&nbsp; '+(c.location||'—')+'</div>'+
+      (c.notes?'<div style="font-size:12px;color:#aaa;margin-top:4px;">'+c.notes+'</div>':'')+
+      '<div style="font-size:11px;color:#ccc;margin-top:6px;">Added '+c.added+'</div></div>';
+  }).join('');
+}
+
+// ── EXPENSES ──
+function addExpense(){
+  var amount=document.getElementById('ex-amount').value;
+  var signed=document.getElementById('ex-signed').value.trim();
+  if(!amount){alert('Please enter an amount.');return;}
+  if(!signed){alert('Please enter who signed off.');return;}
+  S.expenses.push({
+    category:document.getElementById('ex-cat').value,
+    amount:amount, date:document.getElementById('ex-date').value,
+    qty:document.getElementById('ex-qty').value,
+    desc:document.getElementById('ex-desc').value, signed:signed
+  });
+  document.getElementById('ex-amount').value='';
+  document.getElementById('ex-qty').value='';
+  document.getElementById('ex-desc').value='';
+  document.getElementById('ex-signed').value='';
+  saveState(); renderExpenses();
+}
+function deleteExpense(i){
+  if(!confirm('Delete this expense entry?')) return;
+  var real=S.expenses.length-1-i; S.expenses.splice(real,1); saveState(); renderExpenses();
+}
+function renderExpenses(){
+  var el=document.getElementById('expense-list');
+  if(S.expenses.length===0){el.innerHTML='<div class="empty">No expenses logged yet</div>';return;}
+  var total=S.expenses.reduce(function(a,e){return a+parseFloat(e.amount||0);},0);
+  var canDel=currentRole==='owner';
+  el.innerHTML='<div class="card" style="margin-bottom:8px;background:var(--hot-light);"><div class="row-flex"><span style="font-size:12px;color:var(--hot-dark);">Total</span><strong style="font-size:16px;color:var(--hot);">'+fmt(total)+'</strong></div></div>'+
+    S.expenses.slice().reverse().map(function(e,i){
+      return '<div class="card" style="margin-bottom:8px;">'+
+        '<div class="row-flex"><span class="tag tag-amber">'+e.category+'</span><div style="display:flex;gap:6px;align-items:center;"><strong>'+fmt(e.amount)+'</strong>'+(canDel?'<button class="btn btn-sm btn-del" onclick="deleteExpense('+i+')">Delete</button>':'')+'</div></div>'+
+        '<div style="font-size:12px;color:#aaa;margin-top:6px;">'+(e.desc||'—')+' &nbsp;·&nbsp; Qty: '+(e.qty||'—')+' &nbsp;·&nbsp; '+(e.date||'—')+'</div>'+
+        '<div class="signed-box"><div class="sig-dot '+(e.signed?'':'unsigned')+'"></div>'+(e.signed?'Signed: '+e.signed:'Not signed')+'</div></div>';
+    }).join('');
+}
+
+// ── CREDIT ──
+function addCredit(){
+  var name=document.getElementById('cr-name').value.trim();
+  var amount=document.getElementById('cr-amount').value;
+  var signed=document.getElementById('cr-signed').value.trim();
+  if(!name||!amount){alert('Please enter name and amount.');return;}
+  if(!signed){alert('Please enter who signed.');return;}
+  var inv=nextInvoice();
+  S.credits.push({
+    inv:inv, name:name, amount:amount,
+    taken:document.getElementById('cr-taken').value,
+    due:document.getElementById('cr-due').value,
+    desc:document.getElementById('cr-desc').value,
+    signed:signed, paid:false, paidDate:''
+  });
+  document.getElementById('cr-name').value='';
+  document.getElementById('cr-amount').value='';
+  document.getElementById('cr-desc').value='';
+  document.getElementById('cr-signed').value='';
+  saveState(); renderCredits();
+}
+function markPaid(i){
+  var d=prompt('Enter payment date (e.g. 2025-06-01):');
+  if(!d) return;
+  var real=S.credits.length-1-i;
+  S.credits[real].paid=true; S.credits[real].paidDate=d;
+  saveState(); renderCredits();
+}
+function deleteCredit(i){
+  if(!confirm('Delete this credit entry?')) return;
+  var real=S.credits.length-1-i; S.credits.splice(real,1); saveState(); renderCredits();
+}
+function renderCredits(){
+  var el=document.getElementById('credit-list');
+  if(S.credits.length===0){el.innerHTML='<div class="empty">No credit entries yet</div>';return;}
+  var canDel=currentRole==='owner';
+  el.innerHTML=S.credits.slice().reverse().map(function(c,i){
+    return '<div class="card" style="margin-bottom:8px;">'+
+      '<div class="row-flex"><div style="display:flex;align-items:center;gap:6px;"><span class="inv-num">'+c.inv+'</span><strong>'+c.name+'</strong></div>'+
+      '<span class="tag '+(c.paid?'tag-green':'tag-red')+'">'+(c.paid?'Paid':'Outstanding')+'</span></div>'+
+      '<div style="font-size:15px;font-weight:700;margin-top:4px;color:var(--hot);">'+fmt(c.amount)+'</div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:4px;">'+(c.desc||'—')+'</div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:3px;">Taken: '+(c.taken||'—')+' &nbsp;·&nbsp; Due: '+(c.due||'—')+(c.paid?' &nbsp;·&nbsp; Paid: '+c.paidDate:'')+'</div>'+
+      '<div class="signed-box"><div class="sig-dot '+(c.signed?'':'unsigned')+'"></div>'+(c.signed?'Signed: '+c.signed:'Unsigned')+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px;">'+
+      (!c.paid?'<button class="btn btn-sm btn-paid" onclick="markPaid('+i+')">Mark as paid</button>':'')+
+      (canDel?'<button class="btn btn-sm btn-del" onclick="deleteCredit('+i+')">Delete</button>':'')+
+      '</div></div>';
+  }).join('');
+}
+
+// ── DEPOSITS ──
+function addDeposit(){
+  var client=document.getElementById('dep-client').value.trim();
+  var amount=document.getElementById('dep-amount').value;
+  var signed=document.getElementById('dep-signed').value.trim();
+  if(!client||!amount){alert('Please enter client name and amount.');return;}
+  if(!signed){alert('Please enter who signed.');return;}
+  var inv=nextInvoice();
+  S.deposits.push({
+    inv:inv, client:client, amount:amount,
+    date:document.getElementById('dep-date').value,
+    count:document.getElementById('dep-count').value,
+    desc:document.getElementById('dep-desc').value,
+    signed:signed
+  });
+  document.getElementById('dep-client').value='';
+  document.getElementById('dep-amount').value='';
+  document.getElementById('dep-count').value='';
+  document.getElementById('dep-desc').value='';
+  document.getElementById('dep-signed').value='';
+  saveState(); renderDeposits();
+}
+function deleteDeposit(i){
+  if(!confirm('Delete this deposit record?')) return;
+  var real=S.deposits.length-1-i; S.deposits.splice(real,1); saveState(); renderDeposits();
+}
+function renderDeposits(){
+  var el=document.getElementById('deposit-list');
+  if(S.deposits.length===0){el.innerHTML='<div class="empty">No deposits recorded yet</div>';return;}
+  var total=S.deposits.reduce(function(a,d){return a+parseFloat(d.amount||0);},0);
+  var canDel=currentRole==='owner';
+  el.innerHTML='<div class="card" style="margin-bottom:8px;background:var(--hot-light);"><div class="row-flex"><span style="font-size:12px;color:var(--hot-dark);">Total deposited</span><strong style="font-size:16px;color:var(--hot);">'+fmt(total)+'</strong></div></div>'+
+    S.deposits.slice().reverse().map(function(d,i){
+      return '<div class="card" style="margin-bottom:8px;">'+
+        '<div class="row-flex"><div style="display:flex;align-items:center;gap:6px;"><span class="inv-num">'+d.inv+'</span><strong>'+d.client+'</strong></div>'+
+        '<div style="display:flex;gap:6px;align-items:center;"><strong style="color:var(--green);">'+fmt(d.amount)+'</strong>'+(canDel?'<button class="btn btn-sm btn-del" onclick="deleteDeposit('+i+')">Delete</button>':'')+'</div></div>'+
+        '<div style="font-size:12px;color:#aaa;margin-top:4px;">'+(d.count?d.count+' chickens &nbsp;·&nbsp; ':'')+' Date: '+(d.date||'—')+'</div>'+
+        (d.desc?'<div style="font-size:12px;color:#aaa;margin-top:2px;">'+d.desc+'</div>':'')+
+        '<div class="signed-box"><div class="sig-dot '+(d.signed?'':'unsigned')+'"></div>'+(d.signed?'Signed: '+d.signed:'Unsigned')+'</div></div>';
+    }).join('');
+}
+
+// ── DEATHS ──
+function addDeath(){
+  var id=document.getElementById('dc-id').value.trim();
+  var signed=document.getElementById('dc-signed').value.trim();
+  if(!id){alert('Please enter a chicken ID.');return;}
+  if(!signed){alert('Please enter who signed.');return;}
+  S.deaths.push({
+    chickenId:id, batch:document.getElementById('dc-batch').value,
+    date:document.getElementById('dc-date').value,
+    cause:document.getElementById('dc-cause').value,
+    notes:document.getElementById('dc-notes').value, signed:signed
+  });
+  document.getElementById('dc-id').value='';
+  document.getElementById('dc-notes').value='';
+  document.getElementById('dc-signed').value='';
+  saveState(); renderDeaths();
+}
+function deleteDeath(i){
+  if(!confirm('Delete this death record?')) return;
+  var real=S.deaths.length-1-i; S.deaths.splice(real,1); saveState(); renderDeaths();
+}
+function renderDeaths(){
+  var el=document.getElementById('death-list');
+  document.getElementById('dc-count').textContent=S.deaths.length;
+  if(S.deaths.length===0){el.innerHTML='<div class="empty">No deaths recorded</div>';return;}
+  var canDel=currentRole==='owner';
+  el.innerHTML=S.deaths.slice().reverse().map(function(d,i){
+    return '<div class="card" style="margin-bottom:8px;">'+
+      '<div class="row-flex"><strong>ID: '+d.chickenId+'</strong>'+
+      '<div style="display:flex;gap:6px;align-items:center;"><span class="tag tag-red">'+d.cause+'</span>'+(canDel?'<button class="btn btn-sm btn-del" onclick="deleteDeath('+i+')">Delete</button>':'')+'</div></div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:4px;">Batch: '+(d.batch||'—')+' &nbsp;·&nbsp; Date: '+(d.date||'—')+'</div>'+
+      (d.notes?'<div style="font-size:12px;color:#aaa;margin-top:4px;">'+d.notes+'</div>':'')+
+      '<div class="signed-box"><div class="sig-dot '+(d.signed?'':'unsigned')+'"></div>'+(d.signed?'Signed: '+d.signed:'Unsigned')+'</div></div>';
+  }).join('');
+}
+
+// ── VACCINATIONS ──
+function addVaccination(){
+  var batch=document.getElementById('vx-batch').value.trim();
+  var signed=document.getElementById('vx-signed').value.trim();
+  if(!batch){alert('Please enter a batch name.');return;}
+  if(!signed){alert('Please enter who signed.');return;}
+  S.vaccinations.push({
+    batch:batch, count:document.getElementById('vx-count').value,
+    date:document.getElementById('vx-date').value,
+    time:document.getElementById('vx-time').value,
+    vaccine:document.getElementById('vx-name').value,
+    by:document.getElementById('vx-by').value,
+    notes:document.getElementById('vx-notes').value, signed:signed
+  });
+  document.getElementById('vx-batch').value='';
+  document.getElementById('vx-count').value='';
+  document.getElementById('vx-name').value='';
+  document.getElementById('vx-by').value='';
+  document.getElementById('vx-notes').value='';
+  document.getElementById('vx-signed').value='';
+  saveState(); renderVaccinations();
+}
+function deleteVacc(i){
+  if(!confirm('Delete this vaccination record?')) return;
+  var real=S.vaccinations.length-1-i; S.vaccinations.splice(real,1); saveState(); renderVaccinations();
+}
+function renderVaccinations(){
+  var el=document.getElementById('vacc-list');
+  if(S.vaccinations.length===0){el.innerHTML='<div class="empty">No vaccinations logged yet</div>';return;}
+  var canDel=currentRole==='owner';
+  el.innerHTML=S.vaccinations.slice().reverse().map(function(v,i){
+    return '<div class="card" style="margin-bottom:8px;">'+
+      '<div class="row-flex"><strong>'+v.batch+'</strong>'+
+      '<div style="display:flex;gap:6px;align-items:center;"><span class="tag tag-blue">'+(v.vaccine||'Vaccine')+'</span>'+(canDel?'<button class="btn btn-sm btn-del" onclick="deleteVacc('+i+')">Delete</button>':'')+'</div></div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:4px;">'+(v.count||'?')+' chickens &nbsp;·&nbsp; '+(v.date||'—')+' at '+(v.time||'—')+'</div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:2px;">Administered by: '+(v.by||'—')+'</div>'+
+      (v.notes?'<div style="font-size:12px;color:#aaa;margin-top:4px;">'+v.notes+'</div>':'')+
+      '<div class="signed-box"><div class="sig-dot '+(v.signed?'':'unsigned')+'"></div>'+(v.signed?'Signed: '+v.signed:'Unsigned')+'</div></div>';
+  }).join('');
+}
+
+// ── SALES ──
+function addSale(){
+  var client=document.getElementById('sl-client').value.trim();
+  var count=document.getElementById('sl-count').value;
+  var price=document.getElementById('sl-price').value;
+  if(!client||!count||!price){alert('Please fill in client name, number of chickens and price.');return;}
+  S.sales.push({
+    client:client, count:parseInt(count), priceEach:parseFloat(price),
+    date:document.getElementById('sl-date').value,
+    batch:document.getElementById('sl-batch').value,
+    signed:document.getElementById('sl-signed').value
+  });
+  document.getElementById('sl-client').value='';
+  document.getElementById('sl-count').value='';
+  document.getElementById('sl-price').value='';
+  document.getElementById('sl-signed').value='';
+  saveState(); renderSales();
+}
+function deleteSale(i){
+  if(!confirm('Delete this sale record?')) return;
+  var real=S.sales.length-1-i; S.sales.splice(real,1); saveState(); renderSales();
+}
+function renderSales(){
+  var el=document.getElementById('sales-list');
+  var total=S.sales.reduce(function(a,s){return a+s.count*s.priceEach;},0);
+  var totalCount=S.sales.reduce(function(a,s){return a+s.count;},0);
+  document.getElementById('s-total-count').textContent=totalCount;
+  document.getElementById('s-total-count2').textContent=totalCount;
+  document.getElementById('s-total-rev').textContent=fmt(total);
+  if(S.sales.length===0){el.innerHTML='<div class="empty">No sales recorded yet</div>';return;}
+  var canDel=currentRole==='owner';
+  var isOwner=currentRole==='owner';
+  el.innerHTML=S.sales.slice().reverse().map(function(s,i){
+    return '<div class="card" style="margin-bottom:8px;">'+
+      '<div class="row-flex"><strong>'+s.client+'</strong>'+
+      '<div style="display:flex;gap:6px;align-items:center;">'+(isOwner?'<strong>'+fmt(s.count*s.priceEach)+'</strong>':'')+
+      (canDel?'<button class="btn btn-sm btn-del" onclick="deleteSale('+i+')">Delete</button>':'')+'</div></div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:4px;">'+s.count+' chickens'+(isOwner?' @ '+fmt(s.priceEach)+' each':'')+' &nbsp;·&nbsp; '+(s.date||'—')+'</div>'+
+      '<div style="font-size:12px;color:#aaa;margin-top:2px;">Batch: '+(s.batch||'—')+'</div>'+
+      '<div class="signed-box"><div class="sig-dot '+(s.signed?'':'unsigned')+'"></div>'+(s.signed?'Signed: '+s.signed:'Unsigned')+'</div></div>';
+  }).join('');
+}
+
+// ── OWNER SETTINGS ──
+function savePW(){
+  var op=document.getElementById('pw-owner').value;
+  var sp=document.getElementById('pw-staff').value;
+  if(op) S.ownerPW=op;
+  if(sp) S.staffPW=sp;
+  saveState();
+  document.getElementById('pw-owner').value='';
+  document.getElementById('pw-staff').value='';
+  var n=document.getElementById('pw-notice');
+  n.style.display='block'; setTimeout(function(){n.style.display='none';},2000);
+}
+function saveFlock(){
+  var v=parseInt(document.getElementById('flock-size').value);
+  if(!isNaN(v)){ S.chickens=v; saveState(); alert('Flock updated to '+v+' chickens.'); }
+}
+function saveNotes(){
+  S.ownerNotes=document.getElementById('owner-notes').value;
+  saveState();
+  var n=document.getElementById('notes-notice');
+  n.style.display='block'; setTimeout(function(){n.style.display='none';},2000);
+}
+function nukeAll(){
+  if(!confirm('Are you sure? This will delete ALL farm data permanently.')) return;
+  if(!confirm('Last chance — this cannot be undone. Delete everything?')) return;
+  var pw=S.ownerPW; var spw=S.staffPW;
+  S=JSON.parse(JSON.stringify(defaults));
+  S.ownerPW=pw; S.staffPW=spw;
+  saveState(); renderAll();
+  alert('All data has been cleared.');
+}
+
+function renderAll(){
+  renderClients(); renderExpenses(); renderCredits();
+  renderDeposits(); renderDeaths(); renderVaccinations(); renderSales();
+}
+
+loadState();
+</script>
+</body>
+</html>
